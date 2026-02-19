@@ -2,13 +2,15 @@ use axum::{
     Router, routing::post
 };
 use rusqlite::Result;
-use serde::Deserialize;
-use std::{fs, path::{Path, PathBuf}};
+use std::{fs, path::PathBuf};
 use directories::ProjectDirs;
 
 mod database;
+mod config;
 
 use database::create::create_database;
+
+use crate::config::Config;
 
 #[derive(Clone)]
 struct  AppState {
@@ -21,8 +23,13 @@ struct  AppState {
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let dirs = init_dirs()?;
-    let config = access_config(dirs.config_dir())?;
+    let mut config = config::access_config(dirs.config_dir())?;
 
+    if config.api_key.is_none() {
+        config.api_key = Some(Config::generate_api_key());
+        config.save(dirs.config_local_dir())?;
+    
+    }
     let state = AppState {
         config_dir: dirs.config_local_dir().to_path_buf(),
         data_dir: dirs.data_local_dir().to_path_buf(),
@@ -47,26 +54,5 @@ fn init_dirs() -> Result<ProjectDirs, Box<dyn std::error::Error>> {
     Ok(proj_dirs)
 }
 
-#[derive(Deserialize, Clone)]
-struct Config {
-    api_key: Option<String>
-}
 
-fn access_config(config_dir: &Path) -> Result<Config, Box<dyn std::error::Error>> {
-    let config_file_path = config_dir.join("config.toml");
 
-    if !config_file_path.exists() {
-        let default_config = r#"
-        data_dir = ""
-        api_key = ""
-        "#;
-
-        fs::write(&config_file_path, default_config)?;
-    }
-
-    let contents = fs::read_to_string(&config_file_path)?;
-
-    let config: Config = toml::from_str(&contents)?;
-
-    Ok(config)
-}
