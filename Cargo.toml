@@ -1,0 +1,12 @@
+[package]
+name = "dg-server"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+axum = "0.8.8"
+directories = "6.0.0"
+rusqlite = "0.38.0"
+serde = { version = "1.0.228", features = ["derive"] }
+tokio = { version = "1.49.0", features = ["macros", "rt-multi-thread"] }
+toml = "1.0.3"
